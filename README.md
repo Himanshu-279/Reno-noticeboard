@@ -5,8 +5,8 @@ Reno Platforms Web Development Internship assignment. Notices appear as
 responsive cards, Urgent notices always float to the top with a red badge, and
 everything is persisted in a hosted Postgres database.
 
-- **Live demo:** _(add Vercel URL here after deploy)_
-- **Repository:** _(add public GitHub URL here)_
+- **Live demo:** https://reno-noticeboard.vercel.app
+- **Repository:** https://github.com/Himanshu-279/Reno-noticeboard
 
 ## Tech stack
 
