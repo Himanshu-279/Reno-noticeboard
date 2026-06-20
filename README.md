@@ -1,40 +1,141 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/pages/api-reference/create-next-app).
+# Notice Board
 
-## Getting Started
+A notice board with full create, read, update and delete (CRUD), built for the
+Reno Platforms Web Development Internship assignment. Notices appear as
+responsive cards, Urgent notices always float to the top with a red badge, and
+everything is persisted in a hosted Postgres database.
 
-First, run the development server:
+- **Live demo:** _(add Vercel URL here after deploy)_
+- **Repository:** _(add public GitHub URL here)_
+
+## Tech stack
+
+- **Next.js** (Pages Router) + React
+- **Prisma** as the ORM
+- **PostgreSQL** on [Neon](https://neon.tech) (hosted, free tier)
+- **Tailwind CSS** for styling
+- Deployed on **Vercel**
+
+## Features
+
+- **List** notices as responsive cards — one column on mobile, up to three on desktop.
+- **Create** and **edit** through a single form that pre-fills the current values when editing.
+- **Delete** with a confirmation step so nothing is removed by accident.
+- **Urgent notices** always sit above Normal ones and carry a red badge — sorted in the database query (Prisma `orderBy`), not in the browser.
+- **Server-side validation** on every write: required fields can't be empty, `category` and `priority` are constrained, and the publish date must be valid.
+- Notices persist in Postgres and survive refreshes and redeploys.
+
+### Notice fields
+
+| Field        | Type                          | Notes                              |
+| ------------ | ----------------------------- | ---------------------------------- |
+| title        | text                          | required                           |
+| body         | text                          | required                           |
+| category     | `Exam` / `Event` / `General`  | dropdown                           |
+| priority     | `Normal` / `Urgent`           | Urgent sorts to the top            |
+| publishDate  | date                          | required, must be a valid date     |
+| image        | image URL                     | optional (bonus)                   |
+
+## API
+
+All writes go through API routes under `pages/api/` using the correct HTTP methods
+and status codes. Validation lives inside the routes, not only in the browser.
+
+| Method | Route                | Purpose                                            |
+| ------ | -------------------- | -------------------------------------------------- |
+| GET    | `/api/notices`       | list all notices, Urgent-first                      |
+| POST   | `/api/notices`       | create a notice (`201`, `400` on invalid input)     |
+| GET    | `/api/notices/[id]`  | fetch one notice (`404` if missing)                 |
+| PUT    | `/api/notices/[id]`  | update a notice                                     |
+| DELETE | `/api/notices/[id]`  | delete a notice (`204`)                             |
+
+## Run locally
+
+**Prerequisites:** Node.js 18+ and npm.
 
 ```bash
+# 1. Install dependencies
+npm install
+
+# 2. Add your database URL
+cp .env.example .env
+#   then edit .env and paste your Neon/Postgres connection string:
+#   DATABASE_URL="postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require"
+
+# 3. Create the Notice table
+npm run db:push      # runs `prisma db push`
+
+# 4. Start the dev server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `pages/index.js`. The page auto-updates as you edit the file.
+> A local SQLite file won't work once deployed (Vercel resets its filesystem),
+> so a hosted Postgres such as Neon is used.
 
-[API routes](https://nextjs.org/docs/pages/building-your-application/routing/api-routes) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.js`.
+## Project structure
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/pages/building-your-application/routing/api-routes) instead of React pages.
+```
+pages/
+  index.js               # notice list (server-rendered)
+  notices/
+    new.js               # add form
+    edit/[id].js         # edit form (loads existing values)
+  api/notices/
+    index.js             # GET list, POST create
+    [id].js              # GET / PUT / DELETE one notice
+components/
+  NoticeCard.js          # card UI + inline delete confirmation
+  NoticeForm.js          # shared add/edit form
+lib/
+  prisma.js              # Prisma client singleton
+  validation.js          # shared server-side validation
+prisma/
+  schema.prisma          # Notice model
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/pages/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## How Urgent-first ordering works
 
-## Learn More
+The list is ordered in the database, never in the browser:
 
-To learn more about Next.js, take a look at the following resources:
+```js
+orderBy: [{ priority: "desc" }, { publishDate: "desc" }]
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn-pages-router) - an interactive Next.js tutorial.
+Because `"Urgent"` sorts after `"Normal"` alphabetically, descending puts every
+Urgent notice above the Normal ones, newest first within each group. Doing it in
+the Prisma query keeps it correct no matter where the data is rendered from.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deployment
 
-## Deploy on Vercel
+The app is deployed on Vercel from this repository. The only extra step is
+setting a `DATABASE_URL` environment variable to the Neon connection string in
+the Vercel project settings (use Neon's pooled connection string for serverless).
+`postinstall` runs `prisma generate`, so the Prisma client is built during deploy.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## What I'd improve with more time
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/pages/building-your-application/deploying) for more details.
+- **Real image uploads** instead of a URL field — e.g. Vercel Blob or S3, with
+  server-side resize.
+- **Pagination, search and category filters** for once the list grows.
+- **Authentication** so only staff can post or edit, plus a richer text editor
+  for the body.
+- **Optimistic updates and toast feedback** for a smoother editing experience.
+- **Prisma migrations** instead of `db push` for a reviewable schema history.
+
+## How I used AI
+
+AI tools are permitted for this assignment, and I used an AI assistant
+(Claude) as a pair-programmer while building this. Specifically it helped me:
+
+- scaffold the project and wire up Prisma with Neon;
+- draft and review the API routes, validation and UI components;
+- debug a Prisma version issue — the newest Prisma 7 changed its configuration
+  model, so I pinned the stable v6 that matches the documented setup;
+- write this README and the local test cases.
+
+The design decisions (schema, API shape, Urgent-first ordering, server-side
+validation) are mine, and I read and understood every line before keeping it. I
+tested the app end to end — create, read, update, delete, validation and the
+Urgent ordering — locally before deploying.
