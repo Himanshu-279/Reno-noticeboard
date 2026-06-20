@@ -1,0 +1,27 @@
+// Notice Board — Reno Platforms internship assignment.
+// Single table on Postgres (Neon). category / priority are kept as validated
+// strings (enforced in the API) rather than DB enums, so the Urgent-first
+// ordering stays a plain string sort — see pages/api/notices/index.js.
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Notice {
+  id          Int       @id @default(autoincrement())
+  title       String
+  body        String
+  category    String
+  priority    String
+  publishDate DateTime
+  imageUrl    String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([priority])
+}
