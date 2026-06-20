@@ -1,6 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import { validateNotice, hasErrors, toNoticeData } from "@/lib/validation";
 
+// Same larger body limit as the collection route, so PUT can carry an image.
+export const config = {
+  api: { bodyParser: { sizeLimit: "4mb" } },
+};
+
 function parseId(query) {
   const id = Number(query?.id);
   return Number.isInteger(id) && id > 0 ? id : null;

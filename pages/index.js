@@ -39,7 +39,7 @@ export default function Home({ notices }) {
             <p className="text-slate-500">There are no notices to show.</p>
           </div>
         ) : (
-          <div className="grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {notices.map((notice) => (
               <NoticeCard key={notice.id} notice={notice} />
             ))}

@@ -1,6 +1,12 @@
 import { prisma } from "@/lib/prisma";
 import { validateNotice, hasErrors, toNoticeData } from "@/lib/validation";
 
+// Images are uploaded as base64 data URIs, so allow a larger request body than
+// the default 1 MB. The form compresses images first; this is headroom.
+export const config = {
+  api: { bodyParser: { sizeLimit: "4mb" } },
+};
+
 // Urgent-first ordering is done here in the query (Prisma orderBy), never in
 // the browser. "Urgent" sorts after "Normal" alphabetically, so descending
 // puts every Urgent notice above the Normal ones, newest-first within each.

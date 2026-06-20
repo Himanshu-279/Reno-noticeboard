@@ -34,7 +34,7 @@ everything is persisted in a hosted Postgres database.
 | category     | `Exam` / `Event` / `General`  | dropdown                           |
 | priority     | `Normal` / `Urgent`           | Urgent sorts to the top            |
 | publishDate  | date                          | required, must be a valid date     |
-| image        | image URL                     | optional (bonus)                   |
+| image        | uploaded image                | optional (bonus)                   |
 
 ## API
 
@@ -116,13 +116,13 @@ the Vercel project settings (use Neon's pooled connection string for serverless)
 
 ## What I'd improve with more time
 
-- **Real image uploads** instead of a URL field — e.g. Vercel Blob or S3, with
-  server-side resize.
 - **Pagination, search and category filters** for once the list grows.
 - **Authentication** so only staff can post or edit, plus a richer text editor
   for the body.
 - **Optimistic updates and toast feedback** for a smoother editing experience.
 - **Prisma migrations** instead of `db push` for a reviewable schema history.
+- **External image storage** (e.g., Vercel Blob or S3) so images are served via CDN
+  instead of stored as base64 in the database row.
 
 ## How I used AI
 

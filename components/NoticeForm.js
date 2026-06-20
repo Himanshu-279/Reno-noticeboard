@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
 import { CATEGORIES, PRIORITIES } from "@/lib/validation";
+import { compressImage } from "@/lib/image";
 
 // <input type="date"> expects a yyyy-mm-dd value. We read the stored date as
 // UTC so the value matches what was saved regardless of the user's timezone.
@@ -20,13 +21,43 @@ export default function NoticeForm({ notice }) {
     category: notice?.category ?? "General",
     priority: notice?.priority ?? "Normal",
     publishDate: toDateInputValue(notice?.publishDate),
-    imageUrl: notice?.imageUrl ?? "",
+    image: notice?.imageUrl ?? "",
   });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [processingImage, setProcessingImage] = useState(false);
 
   function field(name) {
     return (e) => setValues((v) => ({ ...v, [name]: e.target.value }));
+  }
+
+  async function onImageChange(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setErrors((p) => ({ ...p, image: "Please choose an image file." }));
+      return;
+    }
+    setProcessingImage(true);
+    try {
+      const dataUrl = await compressImage(file);
+      setValues((v) => ({ ...v, image: dataUrl }));
+      setErrors((p) => {
+        const next = { ...p };
+        delete next.image;
+        return next;
+      });
+    } catch {
+      setErrors((p) => ({ ...p, image: "Could not read that image. Try another file." }));
+    } finally {
+      setProcessingImage(false);
+      // Reset so selecting the same file again still fires onChange.
+      e.target.value = "";
+    }
+  }
+
+  function removeImage() {
+    setValues((v) => ({ ...v, image: "" }));
   }
 
   async function onSubmit(e) {
@@ -132,34 +163,72 @@ export default function NoticeForm({ notice }) {
         </div>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div>
-          <label htmlFor="publishDate" className="mb-1 block text-sm font-medium text-slate-700">
-            Publish date
-          </label>
-          <input
-            id="publishDate"
-            type="date"
-            className={inputClass}
-            value={values.publishDate}
-            onChange={field("publishDate")}
-          />
-          {errors.publishDate && <p className="mt-1 text-sm text-red-600">{errors.publishDate}</p>}
-        </div>
+      <div>
+        <label htmlFor="publishDate" className="mb-1 block text-sm font-medium text-slate-700">
+          Publish date
+        </label>
+        <input
+          id="publishDate"
+          type="date"
+          className={inputClass}
+          value={values.publishDate}
+          onChange={field("publishDate")}
+        />
+        {errors.publishDate && <p className="mt-1 text-sm text-red-600">{errors.publishDate}</p>}
+      </div>
 
-        <div>
-          <label htmlFor="imageUrl" className="mb-1 block text-sm font-medium text-slate-700">
-            Image URL <span className="font-normal text-slate-400">(optional)</span>
+      <div>
+        <span className="mb-1 block text-sm font-medium text-slate-700">
+          Image <span className="font-normal text-slate-400">(optional)</span>
+        </span>
+
+        {values.image ? (
+          <div className="relative overflow-hidden rounded-lg border border-slate-200">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={values.image}
+              alt="Notice image preview"
+              className="h-48 w-full object-cover"
+            />
+            <button
+              type="button"
+              onClick={removeImage}
+              className="absolute right-2 top-2 rounded-md bg-white/90 px-2.5 py-1 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-white"
+            >
+              Remove
+            </button>
+          </div>
+        ) : (
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center transition hover:border-slate-400 hover:bg-slate-100">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="h-8 w-8 text-slate-400"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"
+              />
+            </svg>
+            <span className="text-sm font-medium text-slate-600">
+              {processingImage ? "Processing…" : "Click to upload an image"}
+            </span>
+            <span className="text-xs text-slate-400">PNG, JPG, WebP or GIF</span>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={onImageChange}
+              disabled={processingImage}
+              className="hidden"
+            />
           </label>
-          <input
-            id="imageUrl"
-            className={inputClass}
-            value={values.imageUrl}
-            onChange={field("imageUrl")}
-            placeholder="https://…"
-          />
-          {errors.imageUrl && <p className="mt-1 text-sm text-red-600">{errors.imageUrl}</p>}
-        </div>
+        )}
+
+        {errors.image && <p className="mt-1 text-sm text-red-600">{errors.image}</p>}
       </div>
 
       {errors.form && (
